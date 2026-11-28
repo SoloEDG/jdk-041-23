@@ -1,11 +1,11 @@
-import type { Point, Surface, Track } from '../../../shared/race';
-import { closest } from '../../track';
+import type { Point, Surface, TrackRules } from '../../../shared/race';
+import { closest } from '../../track/lib/geometry';
 
-const roadSurface = (track:Track,index:number):Surface =>
- track.gravel.includes(index) ? 'gravel' : 'tarmac';
+const roadSurface=(rules:TrackRules,index:number):Surface=>
+ rules.gravel.includes(index)?'gravel':'tarmac';
 
-export function surfaceAt(track:Track,p:Point):Surface {
- const {index,distance}=closest(p,track);
- if(distance>track.width)return 'grass';
- return roadSurface(track,index);
+export function surfaceAt(rules:TrackRules,p:Point):Surface {
+ const {index,distance}=closest(p,rules);
+ if(distance>rules.width)return 'grass';
+ return roadSurface(rules,index);
 }

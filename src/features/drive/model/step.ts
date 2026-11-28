@@ -1,6 +1,6 @@
 import { Vector } from 'matter-js';
 import type { Car, Controls, Surface } from '../../../shared/race';
-import { traction } from '../../surface';
+import { traction } from '../../surface/model/traction';
 
 export function drive(car:Car,input:Controls,surface:Surface,step=1):Car {
  const {grip,limit,drag}=traction[surface];

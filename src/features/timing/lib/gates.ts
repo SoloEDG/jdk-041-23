@@ -1,12 +1,31 @@
-import { Vector } from 'matter-js';
-import type { Point,Track } from '../../../shared/race';
+import type { Point } from '../../../shared/race';
+import { crossPlane } from '../../track/lib/geometry';
 
-export function hitGate(before:Point,after:Point,track:Track,target:number) {
- const gate=track.marks[target];
- const origin=track.marks[(target+track.marks.length-1)%track.marks.length];
- const direction=Vector.normalise(Vector.sub(gate,origin));
- const from=Vector.dot(Vector.sub(before,gate),direction),to=Vector.dot(Vector.sub(after,gate),direction);
- if(from>=0||to<0)return false;
- const at=Vector.add(before,Vector.mult(Vector.sub(after,before),-from/(to-from)));
- return Math.abs(Vector.cross(Vector.sub(at,gate),direction))<=track.width;
+/**
+ * Forward crossing of the checkpoint at `target`. The gate plane faces the way
+ * the run arrives: along the previous segment, not the outgoing one, so a sharp
+ * turn cannot make a car miss its own gate.
+ */
+export function gateAxis(rules:{marks:Point[]},target:number) {
+ const count=rules.marks.length;
+ const gate=rules.marks[target];
+ const origin=rules.marks[(target-1+count)%count];
+ const dx=gate.x-origin.x, dy=gate.y-origin.y, length=Math.hypot(dx,dy)||1;
+ return {x:dx/length,y:dy/length};
+}
+
+/** True when the car crossed the checkpoint between the two poses. */
+export function hitGate(before:Point,after:Point,rules:{marks:Point[];width:number},target:number) {
+ return !!crossPlane(before,after,rules.marks[target],gateAxis(rules,target),rules.width);
+}
+
+/**
+ * The exact pose at which the car crossed the checkpoint, so the recorded run
+ * replays to the same gate hits as the live race did. Returns null when there
+ * was no crossing.
+ */
+export function gateCrossing(before:Point,after:Point,rules:{marks:Point[];width:number},target:number) {
+ const cross=crossPlane(before,after,rules.marks[target],gateAxis(rules,target),rules.width);
+ if(!cross)return null;
+ return {x:cross.point.x,y:cross.point.y,t:cross.t};
 }
